@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Photo Padder</title>
+  
+  <!-- PWA Meta Tags -->
+  <meta name="description" content="Add padding to photos for iMessage, Instagram, and WhatsApp">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Photo Padder">
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="/manifest.json">
+  
+  <!-- Icons -->
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      min-height: 100vh;
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      padding: 40px 20px;
+    }
+    
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    
+    h1 {
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #888888 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .subtitle {
+      font-size: 17px;
+      color: #888;
+      max-width: 520px;
+      margin: 0 auto;
+      line-height: 1.5;
+    }
+    
+    /* Platform Selector */
+    .platform-selector {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+    
+    .platform-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 24px;
+      font-size: 15px;
+      font-weight: 600;
+      background-color: #151515;
+      color: #888;
+      border: 2px solid #222;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .platform-btn:hover {
+      border-color: #444;
+      color: #bbb;
+    }
+    
+    .platform-btn.active {
+      border-color: #fff;
+      color: #fff;
+      background-color: #1a1a1a;
+    }
+    
+    .platform-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    
+    .platform-icon.imessage {
+      background: linear-gradient(180deg, #5DF75D 0%, #2DC82D 100%);
+    }
+    
+    .platform-icon.instagram {
+      background: linear-gradient(45deg, #F58529 0%, #DD2A7B 50%, #8134AF 100%);
+    }
+    
+    .platform-icon.whatsapp {
+      background: linear-gradient(180deg, #5FFC7B 0%, #25D366 100%);
+    }
+    
+    .platform-info {
+      text-align: center;
+      margin-bottom: 24px;
+      font-size: 14px;
+      color: #666;
+    }
+    
+    .platform-info span {
+      color: #888;
+      font-weight: 500;
+    }
+    
+    .drop-zone {
+      border: 2px dashed #333;
+      border-radius: 16px;
+      padding: 60px 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background-color: #111;
+      margin-bottom: 32px;
+    }
+    
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: #555;
+      background-color: #151515;
+    }
+    
+    .drop-zone-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background-color: #1a1a1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      border: 1px solid #333;
+    }
+    
+    .drop-zone-text {
+      font-size: 18px;
+      color: #fff;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+    
+    .drop-zone-hint {
+      font-size: 14px;
+      color: #666;
+    }
+    
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+    
+    .btn {
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .btn-primary {
+      background-color: #fff;
+      color: #000;
+    }
+    
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+    
+    .btn-secondary {
+      background-color: transparent;
+      color: #888;
+      border: 1px solid #333;
+    }
+    
+    .btn-secondary:hover {
+      border-color: #555;
+      color: #fff;
+    }
+    
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    
+    .image-card {
+      background-color: #111;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #222;
+    }
+    
+    .image-preview {
+      position: relative;
+      background-color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .image-preview.ratio-1-1 {
+      padding-top: 100%;
+    }
+    
+    .image-preview.ratio-4-5 {
+      padding-top: 125%;
+    }
+    
+    .image-preview img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      cursor: pointer;
+      -webkit-touch-callout: default;
+      -webkit-user-select: auto;
+    }
+    
+    .save-hint {
+      font-size: 12px;
+      color: #555;
+      text-align: center;
+      padding: 8px;
+      background-color: #0a0a0a;
+      border-top: 1px solid #222;
+    }
+    
+    .save-hint.ios {
+      color: #666;
+    }
+    
+    .image-info {
+      padding: 16px;
+    }
+    
+    .image-name {
+      font-size: 14px;
+      color: #fff;
+      margin-bottom: 4px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .image-dims {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 12px;
+    }
+    
+    .image-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .btn-download {
+      flex: 1;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      background-color: #1a1a1a;
+      color: #fff;
+      border: 1px solid #333;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .btn-download:hover {
+      background-color: #222;
+      border-color: #444;
+    }
+    
+    .btn-remove {
+      padding: 10px 14px;
+      font-size: 13px;
+      background-color: transparent;
+      color: #666;
+      border: 1px solid #333;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .btn-remove:hover {
+      border-color: #ff4444;
+      color: #ff4444;
+    }
+    
+    .footer {
+      text-align: center;
+      font-size: 13px;
+      color: #444;
+      margin-top: 48px;
+    }
+    
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Photo Padder</h1>
+      <p class="subtitle">Add padding to your photos so they display fully in chat previews without cropping</p>
+    </div>
+    
+    <!-- Platform Selector -->
+    <div class="platform-selector">
+      <button class="platform-btn active" data-platform="imessage">
+        <span class="platform-icon imessage">💬</span>
+        iMessage
+      </button>
+      <button class="platform-btn" data-platform="instagram">
+        <span class="platform-icon instagram">📷</span>
+        Instagram
+      </button>
+      <button class="platform-btn" data-platform="whatsapp">
+        <span class="platform-icon whatsapp">📱</span>
+        WhatsApp
+      </button>
+    </div>
+    
+    <div class="platform-info">
+      Padding to <span id="ratioDisplay">1:1 square</span> for <span id="platformDisplay">iMessage</span>
+    </div>
+    
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
+      <div class="drop-zone-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+      </div>
+      <p class="drop-zone-text" id="dropText">Drop photos here</p>
+      <p class="drop-zone-hint">or click to browse</p>
+    </div>
+    
+    <div class="actions hidden" id="actions">
+      <button class="btn btn-primary" id="downloadAll">Download All</button>
+      <button class="btn btn-secondary" id="clearAll">Clear All</button>
+    </div>
+    
+    <div class="image-grid" id="imageGrid"></div>
+    
+    <p class="footer">Photos are padded with black borders • Saved as PNG for best quality</p>
+  </div>
+  
+  <script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const dropText = document.getElementById('dropText');
+    const actions = document.getElementById('actions');
+    const downloadAllBtn = document.getElementById('downloadAll');
+    const clearAllBtn = document.getElementById('clearAll');
+    const imageGrid = document.getElementById('imageGrid');
+    const ratioDisplay = document.getElementById('ratioDisplay');
+    const platformDisplay = document.getElementById('platformDisplay');
+    const platformBtns = document.querySelectorAll('.platform-btn');
+    
+    let images = [];
+    let currentPlatform = 'imessage';
+    
+    // Platform configurations
+    const platforms = {
+      imessage: {
+        name: 'iMessage',
+        ratio: '1:1 square',
+        // 1:1 aspect ratio
+        getTargetSize: (w, h) => {
+          const maxDim = Math.max(w, h);
+          return { width: maxDim, height: maxDim };
+        },
+        previewClass: 'ratio-1-1',
+        suffix: '_imessage'
+      },
+      instagram: {
+        name: 'Instagram',
+        ratio: '4:5 portrait',
+        // 4:5 aspect ratio (portrait)
+        getTargetSize: (w, h) => {
+          // Target is 4:5 (width:height), so height = width * 1.25
+          // We need to fit the image inside this ratio
+          const targetRatio = 4 / 5; // 0.8
+          const imageRatio = w / h;
+          
+          let targetWidth, targetHeight;
+          
+          if (imageRatio > targetRatio) {
+            // Image is wider than 4:5, width determines size
+            targetWidth = w;
+            targetHeight = Math.round(w / targetRatio);
+          } else {
+            // Image is taller than 4:5, height determines size
+            targetHeight = h;
+            targetWidth = Math.round(h * targetRatio);
+          }
+          
+          return { width: targetWidth, height: targetHeight };
+        },
+        previewClass: 'ratio-4-5',
+        suffix: '_instagram'
+      },
+      whatsapp: {
+        name: 'WhatsApp',
+        ratio: '1:1 square',
+        // 1:1 aspect ratio (same as iMessage)
+        getTargetSize: (w, h) => {
+          const maxDim = Math.max(w, h);
+          return { width: maxDim, height: maxDim };
+        },
+        previewClass: 'ratio-1-1',
+        suffix: '_whatsapp'
+      }
+    };
+    
+    // Platform selection
+    platformBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        platformBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentPlatform = btn.dataset.platform;
+        
+        const platform = platforms[currentPlatform];
+        ratioDisplay.textContent = platform.ratio;
+        platformDisplay.textContent = platform.name;
+        
+        // Re-process existing images if any
+        if (images.length > 0) {
+          reprocessAllImages();
+        }
+      });
+    });
+    
+    // Drop zone events
+    dropZone.addEventListener('click', () => fileInput.click());
+    
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+    
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+    
+    fileInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+    });
+    
+    // Process files
+    async function handleFiles(files) {
+      dropText.textContent = 'Processing...';
+      
+      const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+      
+      for (const file of imageFiles) {
+        const processed = await processImage(file);
+        images.push(processed);
+        renderImage(processed);
+      }
+      
+      dropText.textContent = 'Drop photos here';
+      updateActions();
+    }
+    
+    function processImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const platform = platforms[currentPlatform];
+            const target = platform.getTargetSize(img.width, img.height);
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = target.width;
+            canvas.height = target.height;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, target.width, target.height);
+            
+            const x = (target.width - img.width) / 2;
+            const y = (target.height - img.height) / 2;
+            ctx.drawImage(img, x, y);
+            
+            const dataUrl = canvas.toDataURL('image/png', 1.0);
+            
+            resolve({
+              id: Date.now() + Math.random(),
+              originalName: file.name,
+              originalDataUrl: e.target.result,
+              paddedUrl: dataUrl,
+              originalWidth: img.width,
+              originalHeight: img.height,
+              paddedWidth: target.width,
+              paddedHeight: target.height,
+              platform: currentPlatform
+            });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    
+    async function reprocessAllImages() {
+      const oldImages = [...images];
+      images = [];
+      imageGrid.innerHTML = '';
+      
+      for (const oldImg of oldImages) {
+        const processed = await reprocessSingleImage(oldImg);
+        images.push(processed);
+        renderImage(processed);
+      }
+      
+      updateActions();
+    }
+    
+    function reprocessSingleImage(oldImg) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const platform = platforms[currentPlatform];
+          const target = platform.getTargetSize(img.width, img.height);
+          
+          const canvas = document.createElement('canvas');
+          canvas.width = target.width;
+          canvas.height = target.height;
+          
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, target.width, target.height);
+          
+          const x = (target.width - img.width) / 2;
+          const y = (target.height - img.height) / 2;
+          ctx.drawImage(img, x, y);
+          
+          const dataUrl = canvas.toDataURL('image/png', 1.0);
+          
+          resolve({
+            id: Date.now() + Math.random(),
+            originalName: oldImg.originalName,
+            originalDataUrl: oldImg.originalDataUrl,
+            paddedUrl: dataUrl,
+            originalWidth: img.width,
+            originalHeight: img.height,
+            paddedWidth: target.width,
+            paddedHeight: target.height,
+            platform: currentPlatform
+          });
+        };
+        img.src = oldImg.originalDataUrl;
+      });
+    }
+    
+    function renderImage(image) {
+      const platform = platforms[image.platform];
+      const card = document.createElement('div');
+      card.className = 'image-card';
+      card.dataset.id = image.id;
+      
+      const baseName = image.originalName.replace(/\.[^/.]+$/, '');
+      
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      
+      card.innerHTML = `
+        <div class="image-preview ${platform.previewClass}">
+          <img src="${image.paddedUrl}" alt="Padded preview">
+        </div>
+        ${isIOS ? '<div class="save-hint ios">Hold image to save to Photos</div>' : ''}
+        <div class="image-info">
+          <p class="image-name">${image.originalName}</p>
+          <p class="image-dims">${image.originalWidth}×${image.originalHeight} → ${image.paddedWidth}×${image.paddedHeight}</p>
+          <div class="image-actions">
+            <button class="btn-download" data-url="${image.paddedUrl}" data-name="${baseName}${platform.suffix}.png">Download</button>
+            <button class="btn-remove" data-id="${image.id}">✕</button>
+          </div>
+        </div>
+      `;
+      
+      imageGrid.appendChild(card);
+      
+      // Add event listeners
+      card.querySelector('.btn-download').addEventListener('click', (e) => {
+        downloadImage(e.target.dataset.url, e.target.dataset.name);
+      });
+      
+      card.querySelector('.btn-remove').addEventListener('click', (e) => {
+        removeImage(parseFloat(e.target.dataset.id));
+      });
+    }
+    
+    function downloadImage(url, filename) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+    
+    function removeImage(id) {
+      images = images.filter(img => img.id !== id);
+      const card = imageGrid.querySelector(`[data-id="${id}"]`);
+      if (card) card.remove();
+      updateActions();
+    }
+    
+    function updateActions() {
+      if (images.length > 0) {
+        actions.classList.remove('hidden');
+        downloadAllBtn.textContent = `Download All (${images.length})`;
+      } else {
+        actions.classList.add('hidden');
+      }
+    }
+    
+    // Bulk actions
+    downloadAllBtn.addEventListener('click', () => {
+      const platform = platforms[currentPlatform];
+      images.forEach((img, index) => {
+        const baseName = img.originalName.replace(/\.[^/.]+$/, '');
+        setTimeout(() => {
+          downloadImage(img.paddedUrl, `${baseName}${platform.suffix}.png`);
+        }, index * 200);
+      });
+    });
+    
+    clearAllBtn.addEventListener('click', () => {
+      images = [];
+      imageGrid.innerHTML = '';
+      updateActions();
+    });
+    
+    // Register Service Worker for PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('Service Worker registered'))
+          .catch(err => console.log('Service Worker registration failed:', err));
+      });
+    }
+  </script>
+</body>
+</html>
